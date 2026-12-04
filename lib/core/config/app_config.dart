@@ -27,4 +27,13 @@ abstract final class AppConfig {
   static const searchUserAgent = 'AletheiaPersonalApp/1.0';
 
   static const tileUrl = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+
+  /// Deep-link callback used for in-app password recovery and OAuth redirects.
+  static const authRedirectUrl = 'com.rys.aletheia://login-callback';
+
+  /// Optional native Google Sign-In web client ID (pass via --dart-define-from-file=env.json).
+  static const googleWebClientId = String.fromEnvironment(
+    'GOOGLE_WEB_CLIENT_ID',
+    defaultValue: '',
+  );
 }

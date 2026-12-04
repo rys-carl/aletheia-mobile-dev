@@ -70,5 +70,16 @@
 		<false/>
 		<key>NSPhotoLibraryUsageDescription</key>
 		<string>Aletheia needs access to your photo library to suggest and attach photos from your moments.</string>
+		<key>CFBundleURLTypes</key>
+		<array>
+			<dict>
+				<key>CFBundleTypeRole</key>
+				<string>Editor</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>com.rys.aletheia</string>
+				</array>
+			</dict>
+		</array>
 	</dict>
 </plist>

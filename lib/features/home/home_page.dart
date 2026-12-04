@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:aletheia_dev/core/models/place_choice.dart';
 import 'package:aletheia_dev/core/services/entry_service.dart';
 import 'package:aletheia_dev/core/services/place_service.dart';
+import 'package:aletheia_dev/core/services/profile_service.dart';
 import 'package:aletheia_dev/core/services/supabase_client.dart';
 import 'package:aletheia_dev/core/state/entries_revision.dart';
 import 'package:aletheia_dev/core/theme/app_colors.dart';
@@ -49,6 +50,7 @@ class _HomePageState extends State<HomePage> {
   DateTimeRange? _dateRange;
   PlaceChoice? _selectedPlace;
   bool _compactList = false;
+  String? _displayName;
 
   bool get _hasActiveFilters =>
       _query.trim().isNotEmpty ||
@@ -59,8 +61,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     entriesRevision.addListener(_onEntriesChanged);
+    profileRevision.addListener(_loadProfile);
     _scrollController.addListener(_onScroll);
     _loadFirstPage();
+    _loadProfile();
   }
 
   @override
@@ -70,7 +74,18 @@ class _HomePageState extends State<HomePage> {
     _searchController.dispose();
     _scrollController.dispose();
     entriesRevision.removeListener(_onEntriesChanged);
+    profileRevision.removeListener(_loadProfile);
     super.dispose();
+  }
+
+  Future<void> _loadProfile() async {
+    try {
+      final profile = await ProfileService.fetchProfile();
+      if (!mounted) return;
+      setState(() => _displayName = profile.displayName);
+    } catch (_) {
+      // Keep email fallback if profile fetch fails.
+    }
   }
 
   void _onEntriesChanged() {
@@ -314,7 +329,7 @@ class _HomePageState extends State<HomePage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _Header(onProfile: _openProfile),
+            _Header(displayName: _displayName, onProfile: _openProfile),
             _SearchAndFilters(
               controller: _searchController,
               dateRange: _dateRange,
@@ -781,15 +796,19 @@ class _SearchAndFilters extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.onProfile});
+  const _Header({required this.displayName, required this.onProfile});
 
+  final String? displayName;
   final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final email = supabase.auth.currentUser?.email ?? '';
-    final name = email.isEmpty ? 'there' : email.split('@').first;
+    final trimmed = displayName?.trim();
+    final name = (trimmed != null && trimmed.isNotEmpty)
+        ? trimmed
+        : (email.isEmpty ? 'there' : email.split('@').first);
     final initial = name.isEmpty ? '?' : name[0].toUpperCase();
 
     return Padding(

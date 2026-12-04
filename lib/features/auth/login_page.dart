@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:aletheia_dev/core/config/app_config.dart';
@@ -10,7 +11,9 @@ import 'package:aletheia_dev/widgets/primary_button.dart';
 
 /// Log in, create an account, or ask for a password reset email.
 class LoginPage extends StatefulWidget {
-  const LoginPage({super.key});
+  const LoginPage({super.key, this.initialError});
+
+  final String? initialError;
 
   @override
   State<LoginPage> createState() => _LoginPageState();
@@ -23,8 +26,24 @@ class _LoginPageState extends State<LoginPage> {
   bool _signUp = false;
   bool _loading = false;
   bool _hidePassword = true;
+  bool _googleInitialized = false;
   String? _error;
   String? _info;
+
+  @override
+  void initState() {
+    super.initState();
+    _error = widget.initialError;
+  }
+
+  @override
+  void didUpdateWidget(covariant LoginPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialError != oldWidget.initialError &&
+        widget.initialError != null) {
+      _error = widget.initialError;
+    }
+  }
 
   @override
   void dispose() {
@@ -110,15 +129,72 @@ class _LoginPageState extends State<LoginPage> {
       _info = null;
     });
     try {
-      await supabase.auth.resetPasswordForEmail(_email.text.trim());
+      await supabase.auth.resetPasswordForEmail(
+        _email.text.trim(),
+        redirectTo: AppConfig.authRedirectUrl,
+      );
       if (mounted) {
-        setState(() => _info = 'Password reset email sent. Check your inbox.');
+        setState(
+          () => _info =
+              'Password reset email sent. Check your inbox — this link is single-use and expires in 1 hour (requesting a newer link invalidates older ones).',
+        );
       }
     } on AuthException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
       if (mounted) {
         setState(() => _error = 'Something went wrong. Check your connection.');
+      }
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+      _info = null;
+    });
+    try {
+      if (AppConfig.googleWebClientId.isEmpty) {
+        debugPrint('Google Sign-In: GOOGLE_WEB_CLIENT_ID is empty, using OAuth.');
+        await supabase.auth.signInWithOAuth(
+          OAuthProvider.google,
+          redirectTo: AppConfig.authRedirectUrl,
+        );
+        return;
+      }
+
+      if (!_googleInitialized) {
+        await GoogleSignIn.instance.initialize(
+          serverClientId: AppConfig.googleWebClientId,
+        );
+        _googleInitialized = true;
+      }
+      final account = await GoogleSignIn.instance.authenticate();
+      final idToken = account.authentication.idToken;
+      if (idToken == null) {
+        throw const AuthException('Could not retrieve Google ID token.');
+      }
+      await supabase.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: idToken,
+      );
+    } on GoogleSignInException catch (e) {
+      debugPrint(
+        'GoogleSignInException: code=${e.code}, description=${e.description}',
+      );
+      if (e.code != GoogleSignInExceptionCode.canceled && mounted) {
+        setState(() => _error = e.description ?? 'Google sign-in failed.');
+      }
+    } on AuthException catch (e) {
+      debugPrint('Google AuthException: ${e.message}');
+      if (mounted) setState(() => _error = e.message);
+    } catch (e) {
+      debugPrint('Google sign-in error: $e');
+      if (mounted) {
+        setState(() => _error = 'Google sign-in failed. Try again.');
       }
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -231,6 +307,30 @@ class _LoginPageState extends State<LoginPage> {
                     label: _signUp ? 'Create Account' : 'Log In',
                     loading: _loading,
                     onPressed: _submit,
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    children: [
+                      const Expanded(child: Divider(color: AppColors.border)),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppSpacing.md,
+                        ),
+                        child: Text(
+                          'Or',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const Expanded(child: Divider(color: AppColors.border)),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.lg),
+                  OutlinedButton.icon(
+                    onPressed: _loading ? null : _signInWithGoogle,
+                    icon: const Icon(Icons.g_mobiledata, size: 24),
+                    label: const Text('Continue with Google'),
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   Wrap(
