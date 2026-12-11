@@ -5,7 +5,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-/// Manages local scheduled notifications for Upcoming Moments.
+/// Manages local on-device scheduled notifications for birthday and follow-up
+/// reminders.
 abstract final class NotificationService {
   static final FlutterLocalNotificationsPlugin _plugin =
       FlutterLocalNotificationsPlugin();
@@ -14,18 +15,18 @@ abstract final class NotificationService {
       StreamController<String>.broadcast();
 
   static bool _initialized = false;
-  static String? _pendingEntryId;
+  static String? _pendingPayload;
 
-  /// Broadcasts an `entryId` whenever the user taps an upcoming-moment
-  /// notification while the app is running.
-  static Stream<String> get onEntryTap => _tapController.stream;
+  /// Broadcasts a notification payload (`memory:<id>` or `person:<id>`) when
+  /// the user taps a reminder notification while the app is running.
+  static Stream<String> get onReminderTap => _tapController.stream;
 
-  /// Returns and clears any `entryId` that launched the app from a terminated
+  /// Returns and clears any payload that launched the app from a terminated
   /// state via notification tap.
-  static String? consumePendingEntryId() {
-    final id = _pendingEntryId;
-    _pendingEntryId = null;
-    return id;
+  static String? consumePendingPayload() {
+    final payload = _pendingPayload;
+    _pendingPayload = null;
+    return payload;
   }
 
   static Future<void> init() async {
@@ -46,19 +47,20 @@ abstract final class NotificationService {
         iOS: iosSettings,
       ),
       onDidReceiveNotificationResponse: (response) {
-        final entryId = _parseEntryId(response.payload);
-        if (entryId != null) {
-          _pendingEntryId = entryId;
-          _tapController.add(entryId);
+        final payload = response.payload;
+        if (payload != null && payload.isNotEmpty) {
+          _pendingPayload = payload;
+          _tapController.add(payload);
         }
       },
     );
 
     final launchDetails = await _plugin.getNotificationAppLaunchDetails();
     if (launchDetails?.didNotificationLaunchApp == true) {
-      final entryId =
-          _parseEntryId(launchDetails?.notificationResponse?.payload);
-      if (entryId != null) _pendingEntryId = entryId;
+      final payload = launchDetails?.notificationResponse?.payload;
+      if (payload != null && payload.isNotEmpty) {
+        _pendingPayload = payload;
+      }
     }
 
     _initialized = true;
@@ -77,13 +79,8 @@ abstract final class NotificationService {
         ?.requestPermissions(alert: true, badge: true, sound: true);
   }
 
-  static int _startId(String entryId) => 'start:$entryId'.hashCode & 0x7FFFFFFF;
-  static int _endId(String entryId) => 'end:$entryId'.hashCode & 0x7FFFFFFF;
-
-  static String? _parseEntryId(String? payload) {
-    if (payload == null || !payload.startsWith('upcoming:')) return null;
-    return payload.substring('upcoming:'.length);
-  }
+  static int notificationIdFor(String reminderId) =>
+      'rem:$reminderId'.hashCode & 0x7FFFFFFF;
 
   static Future<AndroidScheduleMode> _androidScheduleMode() async {
     final android = _plugin.resolvePlatformSpecificImplementation<
@@ -95,12 +92,30 @@ abstract final class NotificationService {
     return AndroidScheduleMode.inexactAllowWhileIdle;
   }
 
-  static Future<void> _scheduleZoned({
-    required int id,
+  static NotificationDetails _details() {
+    return const NotificationDetails(
+      android: AndroidNotificationDetails(
+        'aletheia_reminders',
+        'Reminders',
+        channelDescription:
+            'Birthday and follow-up reminders from your Aletheia archive.',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+      iOS: DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+      ),
+    );
+  }
+
+  static Future<void> scheduleOneOff({
+    required String reminderId,
     required String title,
     required String body,
     required DateTime when,
-    required String payload,
+    String? payload,
   }) async {
     if (!when.isAfter(DateTime.now())) return;
     try {
@@ -108,72 +123,59 @@ abstract final class NotificationService {
       final scheduled = tz.TZDateTime.from(when.toUtc(), tz.UTC);
       final mode = await _androidScheduleMode();
       await _plugin.zonedSchedule(
-        id: id,
+        id: notificationIdFor(reminderId),
         title: title,
         body: body,
         scheduledDate: scheduled,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'upcoming_moments',
-            'Upcoming Moments',
-            channelDescription:
-                'Reminders when your planned moments start and end.',
-            importance: Importance.high,
-            priority: Priority.high,
-          ),
-          iOS: DarwinNotificationDetails(
-            presentAlert: true,
-            presentBadge: true,
-            presentSound: true,
-          ),
-        ),
+        notificationDetails: _details(),
         androidScheduleMode: mode,
         payload: payload,
       );
     } catch (e) {
-      debugPrint('Failed to schedule notification: $e');
+      debugPrint('Failed to schedule reminder notification: $e');
     }
   }
 
-  /// Schedules a notification at [when] letting the user know their moment
-  /// has started.
-  static Future<void> scheduleMomentStarted({
-    required String entryId,
+  static Future<void> scheduleAnnualBirthday({
+    required String reminderId,
     required String title,
-    required DateTime when,
-  }) {
-    return _scheduleZoned(
-      id: _startId(entryId),
-      title: 'Your Moment is Starting!',
-      body: '"$title" is starting now. Have a great time!',
-      when: when,
-      payload: 'upcoming:$entryId',
-    );
+    required String body,
+    required int month,
+    required int day,
+    int hour = 9,
+    int minute = 0,
+    String? payload,
+  }) async {
+    try {
+      await requestPermissions();
+      final now = DateTime.now();
+      var next = DateTime(now.year, month, day, hour, minute);
+      if (!next.isAfter(now)) {
+        next = DateTime(now.year + 1, month, day, hour, minute);
+      }
+      final scheduled = tz.TZDateTime.from(next.toUtc(), tz.UTC);
+      final mode = await _androidScheduleMode();
+      await _plugin.zonedSchedule(
+        id: notificationIdFor(reminderId),
+        title: title,
+        body: body,
+        scheduledDate: scheduled,
+        notificationDetails: _details(),
+        androidScheduleMode: mode,
+        matchDateTimeComponents: DateTimeComponents.dateAndTime,
+        payload: payload,
+      );
+    } catch (e) {
+      debugPrint('Failed to schedule birthday notification: $e');
+    }
   }
 
-  /// Schedules a notification at [when] reminding the user to add photos for
-  /// their ended moment.
-  static Future<void> scheduleMomentEnded({
-    required String entryId,
-    required String title,
-    required DateTime when,
-  }) {
-    return _scheduleZoned(
-      id: _endId(entryId),
-      title: 'Your Moment has Ended!',
-      body: 'Ready to add photos from "$title"?',
-      when: when,
-      payload: 'upcoming:$entryId',
-    );
-  }
-
-  static Future<void> cancelMoment(String entryId) async {
+  static Future<void> cancelReminder(String reminderId) async {
     if (!_initialized) return;
     try {
-      await _plugin.cancel(id: _startId(entryId));
-      await _plugin.cancel(id: _endId(entryId));
+      await _plugin.cancel(id: notificationIdFor(reminderId));
     } catch (e) {
-      debugPrint('Failed to cancel notification: $e');
+      debugPrint('Failed to cancel reminder notification: $e');
     }
   }
 }

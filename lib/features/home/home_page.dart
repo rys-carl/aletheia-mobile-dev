@@ -9,6 +9,7 @@ import 'package:aletheia_dev/features/home/home_view_model.dart';
 import 'package:aletheia_dev/features/memories/memory_detail_page.dart';
 import 'package:aletheia_dev/features/memories/memory_form_page.dart';
 import 'package:aletheia_dev/features/people/person_detail_page.dart';
+import 'package:aletheia_dev/features/reminders/reminder_form_sheet.dart';
 import 'package:aletheia_dev/widgets/empty_state.dart';
 import 'package:aletheia_dev/widgets/memory_summary_card.dart';
 import 'package:aletheia_dev/widgets/person_avatar.dart';
@@ -32,7 +33,16 @@ class HomePage extends ConsumerWidget {
         .toList();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Aletheia')),
+      appBar: AppBar(
+        title: const Text('Aletheia'),
+        actions: [
+          IconButton(
+            tooltip: 'Add reminder',
+            icon: const Icon(Icons.notifications_none),
+            onPressed: () => showReminderFormSheet(context),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,
@@ -121,15 +131,15 @@ class HomePage extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: InkWell(
                   borderRadius: AppRadius.mdAll,
-                  onTap: reminder.memoryId == null
-                      ? null
-                      : () => Navigator.of(context).push<void>(
+                  onTap: reminder.memoryId != null
+                      ? () => Navigator.of(context).push<void>(
                             MaterialPageRoute<void>(
                               builder: (_) => MemoryDetailPage(
                                 memoryId: reminder.memoryId!,
                               ),
                             ),
-                          ),
+                          )
+                      : () => showReminderFormSheet(context, existing: reminder),
                   child: SectionCard(
                     child: Row(
                       children: [
@@ -158,6 +168,18 @@ class HomePage extends ConsumerWidget {
                                 ),
                               ),
                             ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Edit',
+                          icon: const Icon(
+                            Icons.edit_outlined,
+                            size: 20,
+                            color: AppColors.textSecondary,
+                          ),
+                          onPressed: () => showReminderFormSheet(
+                            context,
+                            existing: reminder,
                           ),
                         ),
                         IconButton(

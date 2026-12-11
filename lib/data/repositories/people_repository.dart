@@ -4,15 +4,21 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:aletheia_dev/data/database/app_database.dart';
+import 'package:aletheia_dev/data/repositories/reminders_repository.dart';
 import 'package:aletheia_dev/data/services/local_media_service.dart';
 import 'package:aletheia_dev/domain/models/person_with_tags.dart';
 
 /// Repository managing private People records, their tags, and associated memories.
 class PeopleRepository {
-  PeopleRepository(this._db, this._mediaService);
+  PeopleRepository(
+    this._db,
+    this._mediaService, [
+    RemindersRepository? remindersRepo,
+  ]) : _remindersRepo = remindersRepo ?? RemindersRepository(_db);
 
   final AppDatabase _db;
   final LocalMediaService _mediaService;
+  final RemindersRepository _remindersRepo;
   final Uuid _uuid = const Uuid();
 
   /// Watches all people with their tags, sorted favorites first then by name.
@@ -139,6 +145,15 @@ class PeopleRepository {
       await _replacePersonTags(id, tagIds);
     });
 
+    if (birthdayMonth != null && birthdayDay != null) {
+      await _remindersRepo.upsertBirthdayReminder(
+        personId: id,
+        personName: trimmedName,
+        month: birthdayMonth,
+        day: birthdayDay,
+      );
+    }
+
     return id;
   }
 
@@ -189,6 +204,17 @@ class PeopleRepository {
       );
       await _replacePersonTags(id, tagIds);
     });
+
+    if (birthdayMonth != null && birthdayDay != null) {
+      await _remindersRepo.upsertBirthdayReminder(
+        personId: id,
+        personName: trimmedName,
+        month: birthdayMonth,
+        day: birthdayDay,
+      );
+    } else {
+      await _remindersRepo.deleteBirthdayReminderForPerson(id);
+    }
   }
 
   Future<void> toggleFavorite(String personId, bool isFavorite) async {
@@ -201,6 +227,7 @@ class PeopleRepository {
   }
 
   Future<void> deletePerson(String personId) async {
+    await _remindersRepo.deleteBirthdayReminderForPerson(personId);
     final existing = await (_db.select(_db.people)
           ..where((p) => p.id.equals(personId)))
         .getSingleOrNull();

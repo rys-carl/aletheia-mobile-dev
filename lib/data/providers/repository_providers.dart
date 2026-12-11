@@ -7,6 +7,7 @@ import 'package:aletheia_dev/data/repositories/reminders_repository.dart';
 import 'package:aletheia_dev/data/repositories/tags_repository.dart';
 import 'package:aletheia_dev/data/services/local_media_service.dart';
 import 'package:aletheia_dev/data/services/location_service.dart';
+import 'package:aletheia_dev/data/services/reminder_scheduler.dart';
 import 'package:aletheia_dev/domain/models/memory_detail.dart';
 import 'package:aletheia_dev/domain/models/person_with_tags.dart';
 
@@ -22,10 +23,22 @@ final tagsRepositoryProvider = Provider<TagsRepository>((ref) {
   return TagsRepository(ref.watch(appDatabaseProvider));
 });
 
+final reminderSchedulerProvider = Provider<ReminderScheduler>((ref) {
+  return const LocalNotificationScheduler();
+});
+
+final remindersRepositoryProvider = Provider<RemindersRepository>((ref) {
+  return RemindersRepository(
+    ref.watch(appDatabaseProvider),
+    ref.watch(reminderSchedulerProvider),
+  );
+});
+
 final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
   return PeopleRepository(
     ref.watch(appDatabaseProvider),
     ref.watch(localMediaServiceProvider),
+    ref.watch(remindersRepositoryProvider),
   );
 });
 
@@ -33,11 +46,8 @@ final memoriesRepositoryProvider = Provider<MemoriesRepository>((ref) {
   return MemoriesRepository(
     ref.watch(appDatabaseProvider),
     ref.watch(localMediaServiceProvider),
+    ref.watch(remindersRepositoryProvider),
   );
-});
-
-final remindersRepositoryProvider = Provider<RemindersRepository>((ref) {
-  return RemindersRepository(ref.watch(appDatabaseProvider));
 });
 
 final allTagsProvider = StreamProvider((ref) {

@@ -4,16 +4,22 @@ import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
 import 'package:aletheia_dev/data/database/app_database.dart';
+import 'package:aletheia_dev/data/repositories/reminders_repository.dart';
 import 'package:aletheia_dev/data/services/local_media_service.dart';
 import 'package:aletheia_dev/domain/models/memory_detail.dart';
 
 /// Repository managing Memories and their participants, tags, local photos,
 /// and linked follow-up reminders.
 class MemoriesRepository {
-  MemoriesRepository(this._db, this._mediaService);
+  MemoriesRepository(
+    this._db,
+    this._mediaService, [
+    RemindersRepository? remindersRepo,
+  ]) : _remindersRepo = remindersRepo ?? RemindersRepository(_db);
 
   final AppDatabase _db;
   final LocalMediaService _mediaService;
+  final RemindersRepository _remindersRepo;
   final Uuid _uuid = const Uuid();
 
   static const List<String> defaultMemoryTypes = [
@@ -125,20 +131,18 @@ class MemoriesRepository {
       }
 
       if (followUpRemindAt != null) {
-        await _db.into(_db.reminders).insert(
-              RemindersCompanion.insert(
-                id: _uuid.v4(),
-                title: _nullIfBlank(followUpTitle) ?? 'Follow up on memory',
-                notes: Value(trimmedNote),
-                remindAt: followUpRemindAt.toUtc(),
-                kind: 'follow_up',
-                memoryId: Value(id),
-                createdAt: now,
-                updatedAt: now,
-              ),
-            );
+        // Handled below via RemindersRepository so local notification is scheduled.
       }
     });
+
+    if (followUpRemindAt != null) {
+      await _remindersRepo.createFollowUpReminder(
+        title: _nullIfBlank(followUpTitle) ?? 'Follow up on memory',
+        notes: trimmedNote,
+        remindAt: followUpRemindAt,
+        memoryId: id,
+      );
+    }
 
     return id;
   }
@@ -215,51 +219,46 @@ class MemoriesRepository {
               ),
             );
       }
-
-      if (clearFollowUp) {
-        await (_db.delete(_db.reminders)
-              ..where(
-                (r) => r.memoryId.equals(id) & r.kind.equals('follow_up'),
-              ))
-            .go();
-      } else if (followUpRemindAt != null) {
-        final existingReminder = await (_db.select(_db.reminders)
-              ..where(
-                (r) => r.memoryId.equals(id) & r.kind.equals('follow_up'),
-              ))
-            .getSingleOrNull();
-        final title = _nullIfBlank(followUpTitle) ?? 'Follow up on memory';
-        if (existingReminder != null) {
-          await (_db.update(_db.reminders)
-                ..where((r) => r.id.equals(existingReminder.id)))
-              .write(
-            RemindersCompanion(
-              title: Value(title),
-              notes: Value(trimmedNote),
-              remindAt: Value(followUpRemindAt.toUtc()),
-              isDismissed: const Value(false),
-              updatedAt: Value(now),
-            ),
-          );
-        } else {
-          await _db.into(_db.reminders).insert(
-                RemindersCompanion.insert(
-                  id: _uuid.v4(),
-                  title: title,
-                  notes: Value(trimmedNote),
-                  remindAt: followUpRemindAt.toUtc(),
-                  kind: 'follow_up',
-                  memoryId: Value(id),
-                  createdAt: now,
-                  updatedAt: now,
-                ),
-              );
-        }
-      }
     });
+
+    final existingReminder = await (_db.select(_db.reminders)
+          ..where(
+            (r) => r.memoryId.equals(id) & r.kind.equals('follow_up'),
+          ))
+        .getSingleOrNull();
+
+    if (clearFollowUp) {
+      if (existingReminder != null) {
+        await _remindersRepo.deleteReminder(existingReminder.id);
+      }
+    } else if (followUpRemindAt != null) {
+      final title = _nullIfBlank(followUpTitle) ?? 'Follow up on memory';
+      if (existingReminder != null) {
+        await _remindersRepo.updateReminder(
+          id: existingReminder.id,
+          title: title,
+          notes: trimmedNote,
+          remindAt: followUpRemindAt,
+        );
+      } else {
+        await _remindersRepo.createFollowUpReminder(
+          title: title,
+          notes: trimmedNote,
+          remindAt: followUpRemindAt,
+          memoryId: id,
+        );
+      }
+    }
   }
 
   Future<void> deleteMemory(String memoryId) async {
+    final linkedReminders = await (_db.select(_db.reminders)
+          ..where((r) => r.memoryId.equals(memoryId)))
+        .get();
+    for (final r in linkedReminders) {
+      await _remindersRepo.deleteReminder(r.id);
+    }
+
     final photos = await (_db.select(_db.memoryPhotos)
           ..where((p) => p.memoryId.equals(memoryId)))
         .get();
