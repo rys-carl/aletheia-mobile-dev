@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:aletheia_dev/core/theme/app_colors.dart';
 import 'package:aletheia_dev/core/theme/app_dimens.dart';
 import 'package:aletheia_dev/core/utils/date_format.dart';
-import 'package:aletheia_dev/widgets/network_photo.dart';
+import 'package:aletheia_dev/widgets/local_photo.dart';
 
 /// Compact horizontal list row for one memory: thumbnail, title, date · place,
 /// optional feeling emoji, and photo count.
@@ -49,7 +49,7 @@ class MemoryListTile extends StatelessWidget {
                   child: SizedBox(
                     width: 56,
                     height: 56,
-                    child: thumb == null
+                    child: (thumbPath ?? thumb) == null
                         ? const ColoredBox(
                             color: AppColors.primarySoft,
                             child: Icon(
@@ -57,10 +57,8 @@ class MemoryListTile extends StatelessWidget {
                               color: AppColors.primary,
                             ),
                           )
-                        : NetworkPhoto(
-                            url: thumb,
-                            storagePath: thumbPath,
-                            thumbnail: true,
+                        : LocalPhoto(
+                            path: thumbPath ?? thumb!,
                             cacheWidth: 200,
                           ),
                   ),

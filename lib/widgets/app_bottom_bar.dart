@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:aletheia_dev/core/theme/app_colors.dart';
 
-/// Bottom bar with four tabs (Home, Albums, Calendar, Map) and a round "+"
-/// button in the middle.
+/// Bottom bar with three primary tabs (Home, People, Timeline) and a round "+"
+/// button for quick capture.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
     super.key,
@@ -39,9 +39,9 @@ class AppBottomBar extends StatelessWidget {
               ),
               Expanded(
                 child: _NavItem(
-                  icon: Icons.photo_album_outlined,
-                  selectedIcon: Icons.photo_album_rounded,
-                  label: 'Albums',
+                  icon: Icons.people_outline,
+                  selectedIcon: Icons.people_rounded,
+                  label: 'People',
                   selected: currentIndex == 1,
                   onTap: () => onSelected(1),
                 ),
@@ -49,20 +49,11 @@ class AppBottomBar extends StatelessWidget {
               _AddButton(onTap: onAdd),
               Expanded(
                 child: _NavItem(
-                  icon: Icons.calendar_month_outlined,
-                  selectedIcon: Icons.calendar_month_rounded,
-                  label: 'Calendar',
+                  icon: Icons.timeline_outlined,
+                  selectedIcon: Icons.timeline_rounded,
+                  label: 'Timeline',
                   selected: currentIndex == 2,
                   onTap: () => onSelected(2),
-                ),
-              ),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.map_outlined,
-                  selectedIcon: Icons.map_rounded,
-                  label: 'Map',
-                  selected: currentIndex == 3,
-                  onTap: () => onSelected(3),
                 ),
               ),
             ],

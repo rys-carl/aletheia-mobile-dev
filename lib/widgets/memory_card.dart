@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:aletheia_dev/core/theme/app_colors.dart';
 import 'package:aletheia_dev/core/theme/app_dimens.dart';
 import 'package:aletheia_dev/core/utils/date_format.dart';
-import 'package:aletheia_dev/widgets/network_photo.dart';
+import 'package:aletheia_dev/widgets/local_photo.dart';
 
 /// Grid card for one memory: cover photo, title, and date · place.
 /// Expects the map produced by `EntryService.fetchAll()`.
@@ -46,12 +46,10 @@ class MemoryCard extends StatelessWidget {
                     children: [
                       ClipRRect(
                         borderRadius: AppRadius.mdAll,
-                        child: thumb == null
+                        child: (thumbPath ?? thumb) == null
                             ? const _NoPhoto()
-                            : NetworkPhoto(
-                                url: thumb,
-                                storagePath: thumbPath,
-                                thumbnail: true,
+                            : LocalPhoto(
+                                path: thumbPath ?? thumb!,
                                 cacheWidth: 400,
                               ),
                       ),

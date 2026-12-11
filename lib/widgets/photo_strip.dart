@@ -6,7 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:aletheia_dev/core/models/entry_photo.dart';
 import 'package:aletheia_dev/core/theme/app_colors.dart';
 import 'package:aletheia_dev/core/theme/app_dimens.dart';
-import 'package:aletheia_dev/widgets/network_photo.dart';
+import 'package:aletheia_dev/widgets/local_photo.dart';
 
 /// Horizontal strip used in the memory form: an "Add Photos" tile, then the
 /// photos already saved ([existingPhotos], tappable via [onManageExisting]),
@@ -41,9 +41,8 @@ class PhotoStrip extends StatelessWidget {
             _Thumb(
               isCover: photo.isCover,
               onTap: onManageExisting,
-              child: NetworkPhoto(
-                url: photo.url,
-                storagePath: photo.storagePath,
+              child: LocalPhoto(
+                path: photo.storagePath,
                 cacheWidth: 300,
               ),
             ),
