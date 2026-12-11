@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:aletheia_dev/core/theme/app_colors.dart';
+import 'package:aletheia_dev/core/theme/app_dimens.dart';
 
-/// Bottom bar with three primary tabs (Home, People, Timeline) and a round "+"
-/// button for quick capture.
+/// Floating bottom navigation: three tabs (Home, People, Timeline) inside a
+/// single pill, with text shown only beside the selected icon, plus a separate
+/// circular "+" button next to Timeline.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
     super.key,
@@ -18,54 +20,77 @@ class AppBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      elevation: 12,
-      shadowColor: AppColors.shadow,
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 72,
-          child: Row(
-            children: [
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.home_outlined,
-                  selectedIcon: Icons.home_rounded,
-                  label: 'Home',
-                  selected: currentIndex == 0,
-                  onTap: () => onSelected(0),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
+          AppSpacing.xs,
+          AppSpacing.lg,
+          AppSpacing.md,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 60,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(999),
+                  boxShadow: AppShadows.card,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    _PillNavItem(
+                      icon: Icons.home_outlined,
+                      selectedIcon: Icons.home_rounded,
+                      label: 'Home',
+                      selected: currentIndex == 0,
+                      onTap: () => onSelected(0),
+                    ),
+                    _PillNavItem(
+                      icon: Icons.people_outline,
+                      selectedIcon: Icons.people_rounded,
+                      label: 'People',
+                      selected: currentIndex == 1,
+                      onTap: () => onSelected(1),
+                    ),
+                    _PillNavItem(
+                      icon: Icons.timeline_outlined,
+                      selectedIcon: Icons.timeline_rounded,
+                      label: 'Timeline',
+                      selected: currentIndex == 2,
+                      onTap: () => onSelected(2),
+                    ),
+                  ],
                 ),
               ),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.people_outline,
-                  selectedIcon: Icons.people_rounded,
-                  label: 'People',
-                  selected: currentIndex == 1,
-                  onTap: () => onSelected(1),
-                ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            SizedBox(
+              width: 56,
+              height: 56,
+              child: FloatingActionButton(
+                onPressed: onAdd,
+                elevation: 4,
+                backgroundColor: AppColors.primary,
+                foregroundColor: AppColors.onPrimary,
+                shape: const CircleBorder(),
+                tooltip: 'Capture memory',
+                child: const Icon(Icons.add, size: 28),
               ),
-              _AddButton(onTap: onAdd),
-              Expanded(
-                child: _NavItem(
-                  icon: Icons.timeline_outlined,
-                  selectedIcon: Icons.timeline_rounded,
-                  label: 'Timeline',
-                  selected: currentIndex == 2,
-                  onTap: () => onSelected(2),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _NavItem extends StatelessWidget {
-  const _NavItem({
+class _PillNavItem extends StatelessWidget {
+  const _PillNavItem({
     required this.icon,
     required this.selectedIcon,
     required this.label,
@@ -81,50 +106,44 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.primary : AppColors.textHint;
-    return InkWell(
-      onTap: onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(selected ? selectedIcon : icon, color: color, size: 26),
-          const SizedBox(height: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: color,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AddButton extends StatelessWidget {
-  const _AddButton({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Tooltip(
-        message: 'New memory',
-        child: Material(
-          color: AppColors.primary,
-          shape: const CircleBorder(),
-          elevation: 3,
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: onTap,
-            child: const SizedBox(
-              width: 48,
-              height: 48,
-              child: Icon(Icons.add, color: AppColors.onPrimary, size: 26),
+    return Expanded(
+      flex: selected ? 2 : 1,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOut,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(999),
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(999),
+          child: Center(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  selected ? selectedIcon : icon,
+                  color: selected ? AppColors.onPrimary : AppColors.textSecondary,
+                  size: 22,
+                ),
+                if (selected) ...[
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),

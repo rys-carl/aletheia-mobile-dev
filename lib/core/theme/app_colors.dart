@@ -8,21 +8,21 @@ abstract final class AppColors {
   // Brand
   static const primary = Color(0xFF2B4D4D);
   static const primaryDark = Color(0xFF1F3A3A);
-  static const primarySoft = Color(0xFFDCE7E2);
+  static const primarySoft = Color(0xFFCDE0D8);
   static const onPrimary = Color(0xFFF4F4F0);
 
   // Surfaces
-  static const background = Color(0xFFE8E8E4);
+  static const background = Color(0xFFF7F8F4);
   static const surface = Color(0xFFFFFFFF);
-  static const surfaceMuted = Color(0xFFF1F1EE);
+  static const surfaceMuted = Color(0xFFEDF0EA);
 
   // Text
   static const textPrimary = Color(0xFF1B1F1F);
-  static const textSecondary = Color(0xFF66706F);
-  static const textHint = Color(0xFFA3A9A7);
+  static const textSecondary = Color(0xFF4B5453);
+  static const textHint = Color(0xFF737B79);
 
   // Lines and shadows
-  static const border = Color(0xFFD9DCD8);
+  static const border = Color(0xFFC8CCC7);
   static const shadow = Color(0x33000000);
 
   // Feedback

@@ -56,10 +56,8 @@ class MemoryDetailPage extends ConsumerWidget {
     if (!context.mounted) return;
     Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
-        builder: (_) => PhotoViewer(
-          paths: resolvedPaths,
-          initialIndex: initialIndex,
-        ),
+        builder: (_) =>
+            PhotoViewer(paths: resolvedPaths, initialIndex: initialIndex),
       ),
     );
   }
@@ -70,9 +68,8 @@ class MemoryDetailPage extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return memoryAsync.when(
-      loading: () => const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      ),
+      loading: () =>
+          const Scaffold(body: Center(child: CircularProgressIndicator())),
       error: (e, _) => Scaffold(
         appBar: AppBar(),
         body: EmptyState(
@@ -96,7 +93,7 @@ class MemoryDetailPage extends ConsumerWidget {
         final m = item.memory;
         final hasLocation =
             (m.locationName != null && m.locationName!.isNotEmpty) ||
-                (m.latitude != null && m.longitude != null);
+            (m.latitude != null && m.longitude != null);
 
         return Scaffold(
           appBar: AppBar(
@@ -269,10 +266,7 @@ class MemoryDetailPage extends ConsumerWidget {
                   runSpacing: AppSpacing.xs,
                   children: [
                     for (final tag in item.tags)
-                      TagChip(
-                        label: tag.name,
-                        colorValue: tag.colorValue,
-                      ),
+                      TagChip(label: tag.name, colorValue: tag.colorValue),
                   ],
                 ),
               ],

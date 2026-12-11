@@ -428,19 +428,23 @@ class _MemoryFormPageState extends ConsumerState<MemoryFormPage> {
             const SizedBox(height: AppSpacing.lg),
             FormSection(
               label: 'Type (optional)',
-              child: Wrap(
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.xs,
-                children: [
-                  for (final type in MemoriesRepository.defaultMemoryTypes)
-                    ChoiceChip(
-                      label: Text(type),
-                      selected: _memoryType == type,
-                      onSelected: (selected) => setState(
-                        () => _memoryType = selected ? type : null,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final type in MemoriesRepository.defaultMemoryTypes)
+                      Padding(
+                        padding: const EdgeInsets.only(right: AppSpacing.sm),
+                        child: ChoiceChip(
+                          label: Text(type),
+                          selected: _memoryType == type,
+                          onSelected: (selected) => setState(
+                            () => _memoryType = selected ? type : null,
+                          ),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),

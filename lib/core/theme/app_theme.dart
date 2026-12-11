@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'package:aletheia_dev/core/theme/app_colors.dart';
 import 'package:aletheia_dev/core/theme/app_dimens.dart';
+import 'package:aletheia_dev/core/theme/app_typography.dart';
 
 /// Builds the app's [ThemeData] from the tokens in `app_colors.dart` and
 /// `app_dimens.dart`. This is where typography and the look of every
@@ -11,7 +12,7 @@ abstract final class AppTheme {
   /// Font family name. Must match the `family:` entry under `fonts:` in
   /// pubspec.yaml. To change the app's font, swap the files in
   /// assets/fonts/, update pubspec.yaml, and change this name.
-  static const fontFamily = 'Lato';
+  static const fontFamily = AppTypography.interfaceFamily;
 
   static ThemeData light() {
     const scheme = ColorScheme(
@@ -39,7 +40,7 @@ abstract final class AppTheme {
       colorScheme: scheme,
       fontFamily: fontFamily,
     );
-    final textTheme = base.textTheme.apply(
+    final textTheme = AppTypography.build(base.textTheme).apply(
       bodyColor: AppColors.textPrimary,
       displayColor: AppColors.textPrimary,
     );
@@ -132,10 +133,7 @@ abstract final class AppTheme {
       progressIndicatorTheme: const ProgressIndicatorThemeData(
         color: AppColors.primary,
       ),
-      dividerTheme: const DividerThemeData(
-        color: AppColors.border,
-        space: 1,
-      ),
+      dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
     );
   }
 

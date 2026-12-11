@@ -34,7 +34,6 @@ class PeopleRepository {
       if (controller.isClosed) return;
       final peopleList = await (_db.select(_db.people)
             ..orderBy([
-              (p) => OrderingTerm.desc(p.isFavorite),
               (p) => OrderingTerm.asc(p.name.lower()),
             ]))
           .get();

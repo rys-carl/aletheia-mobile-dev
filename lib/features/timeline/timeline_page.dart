@@ -72,16 +72,6 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
             icon: const Icon(Icons.calendar_month_outlined),
             onPressed: _jumpToDate,
           ),
-          TextButton(
-            onPressed: () {
-              final now = DateTime.now();
-              setState(() {
-                _focusedDay = now;
-                _selectedDay = null;
-              });
-            },
-            child: const Text('Today'),
-          ),
         ],
       ),
       body: Column(
@@ -100,7 +90,12 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
               },
               selectedDayPredicate: (day) =>
                   _selectedDay != null && isSameDay(_selectedDay, day),
-              eventLoader: (day) => byDay[_dayKey(day)] ?? const [],
+              eventLoader: (day) {
+                final list = byDay[_dayKey(day)];
+                return (list != null && list.isNotEmpty)
+                    ? [list.first]
+                    : const [];
+              },
               onDaySelected: (selected, focused) {
                 setState(() {
                   _focusedDay = focused;
@@ -130,7 +125,7 @@ class _TimelinePageState extends ConsumerState<TimelinePage> {
                   color: AppColors.primary,
                   shape: BoxShape.circle,
                 ),
-                markersMaxCount: 3,
+                markersMaxCount: 1,
               ),
               headerStyle: const HeaderStyle(
                 formatButtonVisible: false,

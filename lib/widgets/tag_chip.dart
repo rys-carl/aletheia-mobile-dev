@@ -24,7 +24,7 @@ class TagChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tint = Color(colorValue);
-    final bg = selected ? tint : tint.withValues(alpha: 0.14);
+    final bg = selected ? tint : tint.withValues(alpha: 0.18);
     final fg = selected ? Colors.white : tint;
 
     return Material(
