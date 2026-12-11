@@ -5,6 +5,7 @@ import 'package:aletheia_dev/core/theme/app_colors.dart';
 import 'package:aletheia_dev/core/theme/app_dimens.dart';
 import 'package:aletheia_dev/core/utils/date_format.dart';
 import 'package:aletheia_dev/data/providers/repository_providers.dart';
+import 'package:aletheia_dev/features/backup/backup_page.dart';
 import 'package:aletheia_dev/features/home/home_view_model.dart';
 import 'package:aletheia_dev/features/memories/memory_detail_page.dart';
 import 'package:aletheia_dev/features/memories/memory_form_page.dart';
@@ -40,6 +41,13 @@ class HomePage extends ConsumerWidget {
             tooltip: 'Add reminder',
             icon: const Icon(Icons.notifications_none),
             onPressed: () => showReminderFormSheet(context),
+          ),
+          IconButton(
+            tooltip: 'Backup & Restore',
+            icon: const Icon(Icons.archive_outlined),
+            onPressed: () => Navigator.of(context).push<void>(
+              MaterialPageRoute<void>(builder: (_) => const BackupPage()),
+            ),
           ),
         ],
       ),
