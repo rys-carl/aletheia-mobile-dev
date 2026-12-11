@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aletheia_dev/data/providers/database_providers.dart';
 import 'package:aletheia_dev/data/repositories/memories_repository.dart';
 import 'package:aletheia_dev/data/repositories/people_repository.dart';
+import 'package:aletheia_dev/data/repositories/reminders_repository.dart';
 import 'package:aletheia_dev/data/repositories/tags_repository.dart';
 import 'package:aletheia_dev/data/services/local_media_service.dart';
 import 'package:aletheia_dev/data/services/location_service.dart';
@@ -35,6 +36,10 @@ final memoriesRepositoryProvider = Provider<MemoriesRepository>((ref) {
   );
 });
 
+final remindersRepositoryProvider = Provider<RemindersRepository>((ref) {
+  return RemindersRepository(ref.watch(appDatabaseProvider));
+});
+
 final allTagsProvider = StreamProvider((ref) {
   return ref.watch(tagsRepositoryProvider).watchAllTags();
 });
@@ -59,4 +64,8 @@ final allMemoriesProvider = StreamProvider<List<MemoryDetail>>((ref) {
 final memoryByIdProvider =
     StreamProvider.family<MemoryDetail?, String>((ref, memoryId) {
   return ref.watch(memoriesRepositoryProvider).watchMemoryById(memoryId);
+});
+
+final activeRemindersProvider = StreamProvider((ref) {
+  return ref.watch(remindersRepositoryProvider).watchActiveReminders();
 });
