@@ -6,6 +6,8 @@ import 'package:aletheia_dev/core/theme/app_dimens.dart';
 import 'package:aletheia_dev/core/utils/date_format.dart';
 import 'package:aletheia_dev/data/providers/repository_providers.dart';
 import 'package:aletheia_dev/domain/models/person_with_tags.dart';
+import 'package:aletheia_dev/features/memories/memory_detail_page.dart';
+import 'package:aletheia_dev/features/memories/memory_form_page.dart';
 import 'package:aletheia_dev/features/people/person_form_page.dart';
 import 'package:aletheia_dev/widgets/app_snack_bar.dart';
 import 'package:aletheia_dev/widgets/confirm_dialog.dart';
@@ -196,11 +198,25 @@ class PersonDetailPage extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.xl),
-              Text(
-                'Memories',
-                style: textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Memories',
+                    style: textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  TextButton.icon(
+                    onPressed: () => Navigator.of(context).push<bool>(
+                      MaterialPageRoute<bool>(
+                        builder: (_) => MemoryFormPage(initialPerson: person),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: const Text('Add memory'),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSpacing.sm),
               memoriesAsync.when(
@@ -227,26 +243,35 @@ class PersonDetailPage extends ConsumerWidget {
                       for (final mem in memories)
                         Padding(
                           padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                          child: SectionCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  formatDisplayDateTime(
-                                    mem.happenedAt.toLocal(),
+                          child: InkWell(
+                            borderRadius: AppRadius.mdAll,
+                            onTap: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    MemoryDetailPage(memoryId: mem.id),
+                              ),
+                            ),
+                            child: SectionCard(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    formatDisplayDateTime(
+                                      mem.happenedAt.toLocal(),
+                                    ),
+                                    style: textTheme.labelSmall?.copyWith(
+                                      color: AppColors.textSecondary,
+                                    ),
                                   ),
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: AppColors.textSecondary,
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    mem.note,
+                                    maxLines: 3,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: textTheme.bodyMedium,
                                   ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  mem.note,
-                                  maxLines: 3,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: textTheme.bodyMedium,
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ),
                         ),

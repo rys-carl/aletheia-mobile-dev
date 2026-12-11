@@ -255,10 +255,10 @@ class PeopleRepository {
       }
       return true;
     }).map((p) {
-      final personTags = tagsByPerson[p.id] ?? const <Tag>[];
-      personTags.sort(
-        (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-      );
+      final personTags = List<Tag>.of(tagsByPerson[p.id] ?? const <Tag>[])
+        ..sort(
+          (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+        );
       return PersonWithTags(person: p, tags: personTags);
     }).toList();
   }

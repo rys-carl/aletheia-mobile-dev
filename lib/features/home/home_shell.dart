@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:aletheia_dev/features/home/home_page.dart';
+import 'package:aletheia_dev/features/memories/memory_form_page.dart';
 import 'package:aletheia_dev/features/people/people_page.dart';
 import 'package:aletheia_dev/features/timeline/timeline_page.dart';
 import 'package:aletheia_dev/widgets/app_bottom_bar.dart';
-import 'package:aletheia_dev/widgets/app_snack_bar.dart';
 
 /// Primary offline app frame: Home, People, and Timeline tabs plus "+".
 class HomeShell extends StatefulWidget {
@@ -17,8 +17,12 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
-  void _openQuickCapture() {
-    showAppSnackBar(context, 'Quick capture arrives in Milestone 3.');
+  Future<void> _openQuickCapture() async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const MemoryFormPage(),
+      ),
+    );
   }
 
   @override
